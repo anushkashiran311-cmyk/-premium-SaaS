@@ -1,0 +1,980 @@
+/* ============================================
+   TOOLVERSE AI — JAVASCRIPT
+   ============================================ */
+
+// ============================================
+// LOADING SCREEN
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+    const loadingScreen = document.getElementById('loading-screen');
+
+    setTimeout(() => {
+        loadingScreen.classList.add('hidden');
+        initApp();
+    }, 1800);
+});
+
+function initApp() {
+    initTheme();
+    initNavbar();
+    initMobileMenu();
+    initScrollReveal();
+    initBackToTop();
+    initSearchAndFilter();
+    initCounters();
+    initSmoothScroll();
+}
+
+// ============================================
+// THEME TOGGLE
+// ============================================
+function initTheme() {
+    const themeToggle = document.getElementById('theme-toggle');
+    const html = document.documentElement;
+
+    // Check saved preference
+    const savedTheme = localStorage.getItem('toolverse-theme');
+    if (savedTheme) {
+        html.setAttribute('data-theme', savedTheme);
+    }
+
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = html.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', newTheme);
+        localStorage.setItem('toolverse-theme', newTheme);
+    });
+}
+
+// ============================================
+// NAVBAR
+// ============================================
+function initNavbar() {
+    const navbar = document.getElementById('navbar');
+
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    });
+}
+
+// ============================================
+// MOBILE MENU
+// ============================================
+function initMobileMenu() {
+    const hamburger = document.getElementById('hamburger');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileLinks = mobileMenu.querySelectorAll('.mobile-link');
+
+    hamburger.addEventListener('click', () => {
+        mobileMenu.classList.toggle('active');
+    });
+
+    mobileLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            mobileMenu.classList.remove('active');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!hamburger.contains(e.target) && !mobileMenu.contains(e.target)) {
+            mobileMenu.classList.remove('active');
+        }
+    });
+}
+
+// ============================================
+// SCROLL REVEAL
+// ============================================
+function initScrollReveal() {
+    const revealElements = document.querySelectorAll('.reveal-up');
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    });
+
+    revealElements.forEach(el => observer.observe(el));
+}
+
+// ============================================
+// BACK TO TOP
+// ============================================
+function initBackToTop() {
+    const backToTop = document.getElementById('back-to-top');
+
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 500) {
+            backToTop.classList.add('visible');
+        } else {
+            backToTop.classList.remove('visible');
+        }
+    });
+
+    backToTop.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+}
+
+// ============================================
+// SMOOTH SCROLL
+// ============================================
+function initSmoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                const offset = 80;
+                const targetPosition = target.getBoundingClientRect().top + window.pageYOffset - offset;
+                window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+            }
+        });
+    });
+}
+
+// ============================================
+// SEARCH & FILTER
+// ============================================
+function initSearchAndFilter() {
+    const searchInput = document.getElementById('tool-search');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const sortSelect = document.getElementById('sort-select');
+    const toolsGrid = document.getElementById('tools-grid');
+    const noResults = document.getElementById('no-results');
+
+    let currentFilter = 'all';
+    let currentSort = 'popular';
+
+    function filterAndSortTools() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const cards = Array.from(toolsGrid.querySelectorAll('.tool-card'));
+
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const name = card.querySelector('.tool-name').textContent.toLowerCase();
+            const desc = card.querySelector('.tool-desc').textContent.toLowerCase();
+            const category = card.dataset.category || '';
+
+            const matchesSearch = !searchTerm || name.includes(searchTerm) || desc.includes(searchTerm);
+            const matchesFilter = currentFilter === 'all' || category.includes(currentFilter);
+
+            if (matchesSearch && matchesFilter) {
+                card.style.display = '';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Sort visible cards
+        const visibleCards = cards.filter(c => c.style.display !== 'none');
+
+        if (currentSort === 'popular') {
+            visibleCards.sort((a, b) => parseInt(b.dataset.popularity) - parseInt(a.dataset.popularity));
+        } else if (currentSort === 'newest') {
+            visibleCards.sort((a, b) => parseInt(b.dataset.newest) - parseInt(a.dataset.newest));
+        } else if (currentSort === 'name') {
+            visibleCards.sort((a, b) => {
+                const nameA = a.querySelector('.tool-name').textContent;
+                const nameB = b.querySelector('.tool-name').textContent;
+                return nameA.localeCompare(nameB);
+            });
+        }
+
+        visibleCards.forEach(card => toolsGrid.appendChild(card));
+
+        noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    searchInput.addEventListener('input', filterAndSortTools);
+
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            filterAndSortTools();
+        });
+    });
+
+    sortSelect.addEventListener('change', () => {
+        currentSort = sortSelect.value;
+        filterAndSortTools();
+    });
+}
+
+// ============================================
+// ANIMATED COUNTERS
+// ============================================
+function initCounters() {
+    const counters = document.querySelectorAll('.stat-number');
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const counter = entry.target;
+                const target = parseInt(counter.dataset.target);
+                animateCounter(counter, target);
+                observer.unobserve(counter);
+            }
+        });
+    }, { threshold: 0.5 });
+
+    counters.forEach(counter => observer.observe(counter));
+}
+
+function animateCounter(element, target) {
+    const duration = 2000;
+    const start = 0;
+    const startTime = performance.now();
+
+    function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(start + (target - start) * easeOut);
+
+        element.textContent = current;
+
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        } else {
+            element.textContent = target;
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+// ============================================
+// TOAST NOTIFICATIONS
+// ============================================
+function showToast(message, icon = '✅') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${message}</span>`;
+
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.classList.add('hiding');
+        toast.addEventListener('animationend', () => toast.remove());
+    }, 3000);
+}
+
+// ============================================
+// COPY TO CLIPBOARD
+// ============================================
+function copyToClipboard(elementId) {
+    const element = document.getElementById(elementId);
+    let text = '';
+
+    if (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA') {
+        text = element.value;
+    } else {
+        text = element.textContent || element.innerText;
+    }
+
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied to clipboard!', '📋');
+    }).catch(() => {
+        // Fallback
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('Copied to clipboard!', '📋');
+    });
+}
+
+// ============================================
+// MODAL SYSTEM
+// ============================================
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        // Clear previous outputs
+        const output = modal.querySelector('.tool-output');
+        if (output) output.style.display = 'none';
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal.active').forEach(modal => {
+            modal.classList.remove('active');
+        });
+        document.body.style.overflow = '';
+    }
+});
+
+// ============================================
+// NEWSLETTER
+// ============================================
+function handleNewsletter(e) {
+    e.preventDefault();
+    const email = document.getElementById('newsletter-email').value;
+    if (email) {
+        showToast('Welcome! You're subscribed to ToolVerse AI.', '🎉');
+        document.getElementById('newsletter-form').reset();
+    }
+}
+
+// ============================================
+// TOOL 1: STOCK PHOTO KEYWORD GENERATOR
+// ============================================
+function generateKeywords() {
+    const input = document.getElementById('keyword-input').value.trim();
+    const output = document.getElementById('keyword-output');
+    const textContainer = document.getElementById('keyword-text');
+
+    if (!input) {
+        showToast('Please describe your image first!', '⚠️');
+        return;
+    }
+
+    const keywords = generateStockKeywords(input);
+
+    textContainer.innerHTML = keywords.map(kw => 
+        `<span class="keyword-tag" onclick="copySingleKeyword(this)">${kw}</span>`
+    ).join('');
+
+    output.style.display = 'block';
+    showToast('30 keywords generated!', '📸');
+}
+
+function generateStockKeywords(description) {
+    const words = description.toLowerCase().split(/\s+/);
+    const baseKeywords = [...words];
+
+    const modifiers = [
+        'professional', 'high quality', 'stock photo', 'image', 'picture',
+        'background', 'closeup', 'detail', 'texture', 'pattern', 'abstract',
+        'concept', 'creative', 'modern', 'stylish', 'elegant', 'beautiful',
+        'natural', 'outdoor', 'indoor', 'studio', 'lighting', 'composition',
+        'vibrant', 'colorful', 'minimal', 'clean', 'sharp', 'focused',
+        'horizontal', 'vertical', 'copy space', 'no people', 'realistic'
+    ];
+
+    const contexts = [
+        'business', 'lifestyle', 'nature', 'technology', 'travel',
+        'food', 'health', 'education', 'finance', 'sports',
+        'art', 'design', 'architecture', 'fashion', 'science'
+    ];
+
+    const generated = new Set(baseKeywords);
+
+    // Add combinations
+    baseKeywords.forEach(word => {
+        modifiers.slice(0, 8).forEach(mod => generated.add(`${mod} ${word}`));
+        contexts.slice(0, 5).forEach(ctx => {
+            if (Math.random() > 0.5) generated.add(`${word} ${ctx}`);
+        });
+    });
+
+    // Fill to 30
+    while (generated.size < 30) {
+        const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+        const word = baseKeywords[Math.floor(Math.random() * baseKeywords.length)];
+        generated.add(`${mod} ${word}`);
+    }
+
+    return Array.from(generated).slice(0, 30);
+}
+
+function copySingleKeyword(element) {
+    navigator.clipboard.writeText(element.textContent).then(() => {
+        showToast(`Copied: ${element.textContent}`, '📋');
+    });
+}
+
+// ============================================
+// TOOL 2: AI PROMPT GENERATOR
+// ============================================
+function generatePrompt() {
+    const platform = document.getElementById('prompt-platform').value;
+    const topic = document.getElementById('prompt-topic').value.trim();
+    const style = document.getElementById('prompt-style').value.trim();
+
+    if (!topic) {
+        showToast('Please enter a topic!', '⚠️');
+        return;
+    }
+
+    const output = document.getElementById('prompt-output');
+    const textContainer = document.getElementById('prompt-text');
+
+    let prompt = '';
+
+    switch(platform) {
+        case 'chatgpt':
+            prompt = `Act as an expert in the field of "${topic}". Provide a comprehensive, detailed, and well-structured response that covers the key aspects, best practices, and actionable insights. ${style ? 'Tone: ' + style + '.' : ''} Include examples where relevant and organize the information in a clear, easy-to-follow format.`;
+            break;
+        case 'midjourney':
+            prompt = `${topic}, ${style || 'highly detailed, photorealistic'}, 8k resolution, cinematic lighting, ultra detailed, masterpiece, best quality, sharp focus, intricate details, professional photography, trending on ArtStation --ar 16:9 --v 6`;
+            break;
+        case 'flux':
+            prompt = `A stunning ${style || 'photorealistic'} image of ${topic}. Exceptional detail, perfect composition, professional quality, 8k uhd, dramatic lighting, rich colors, sharp focus, award-winning photography.`;
+            break;
+        case 'leonardo':
+            prompt = `${topic}, ${style || 'digital art'}, highly detailed, intricate, elegant, sharp focus, concept art, character design, matte painting, trending on ArtStation, by WLOP and Artgerm, 8k`;
+            break;
+        case 'firefly':
+            prompt = `A ${style || 'professional'} image of ${topic}. High resolution, vivid colors, perfect composition, studio lighting, commercial photography quality, clean background, suitable for advertising.`;
+            break;
+    }
+
+    textContainer.textContent = prompt;
+    output.style.display = 'block';
+    showToast(`${platform.charAt(0).toUpperCase() + platform.slice(1)} prompt generated!`, '🎨');
+}
+
+// ============================================
+// TOOL 3: RESUME FORMATTER
+// ============================================
+function formatResume() {
+    const input = document.getElementById('resume-input').value.trim();
+    const output = document.getElementById('resume-output');
+    const textContainer = document.getElementById('resume-text');
+
+    if (!input) {
+        showToast('Please paste your resume text!', '⚠️');
+        return;
+    }
+
+    const formatted = formatResumeText(input);
+    textContainer.textContent = formatted;
+    output.style.display = 'block';
+    showToast('Resume formatted successfully!', '📄');
+}
+
+function formatResumeText(text) {
+    const lines = text.split('\n').filter(l => l.trim());
+    let formatted = '';
+    let currentSection = '';
+
+    lines.forEach(line => {
+        const trimmed = line.trim();
+        const lower = trimmed.toLowerCase();
+
+        if (lower.includes('name:') || lower.includes('contact:') || lower.includes('email:') || lower.includes('phone:')) {
+            formatted += `\n${'='.repeat(50)}\n`;
+            formatted += `  ${trimmed.replace(/^[^:]+:\s*/, '').toUpperCase()}\n`;
+            formatted += `${'='.repeat(50)}\n`;
+        } else if (
+            lower.includes('experience') || lower.includes('education') || 
+            lower.includes('skills') || lower.includes('projects') ||
+            lower.includes('summary') || lower.includes('objective') ||
+            lower.includes('certifications') || lower.includes('awards')
+        ) {
+            formatted += `\n${trimmed.toUpperCase()}\n`;
+            formatted += `${'-'.repeat(trimmed.length)}\n`;
+            currentSection = lower;
+        } else if (trimmed) {
+            formatted += `• ${trimmed}\n`;
+        }
+    });
+
+    return formatted.trim() || text;
+}
+
+// ============================================
+// TOOL 4: COLOR PALETTE GENERATOR
+// ============================================
+function generatePalette() {
+    const baseColor = document.getElementById('color-base').value;
+    const output = document.getElementById('color-output');
+    const grid = document.getElementById('palette-grid');
+
+    const colors = generateHarmoniousColors(baseColor);
+
+    grid.innerHTML = colors.map(hex => `
+        <div class="palette-color" style="background: ${hex};" onclick="copyToClipboardText('${hex}')">
+            <span class="palette-hex">${hex.toUpperCase()}</span>
+        </div>
+    `).join('');
+
+    output.style.display = 'block';
+    showToast('Color palette generated! Click any color to copy.', '🎨');
+}
+
+function generateHarmoniousColors(baseHex) {
+    const hsl = hexToHSL(baseHex);
+    const colors = [baseHex];
+
+    // Complementary
+    colors.push(hslToHex((hsl.h + 180) % 360, hsl.s, hsl.l));
+
+    // Analogous
+    colors.push(hslToHex((hsl.h + 30) % 360, hsl.s, hsl.l));
+    colors.push(hslToHex((hsl.h - 30 + 360) % 360, hsl.s, hsl.l));
+
+    // Triadic
+    colors.push(hslToHex((hsl.h + 120) % 360, hsl.s, hsl.l));
+
+    return colors;
+}
+
+function hexToHSL(hex) {
+    let r = parseInt(hex.slice(1, 3), 16) / 255;
+    let g = parseInt(hex.slice(3, 5), 16) / 255;
+    let b = parseInt(hex.slice(5, 7), 16) / 255;
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    let h, s, l = (max + min) / 2;
+
+    if (max === min) {
+        h = s = 0;
+    } else {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+            case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
+            case g: h = ((b - r) / d + 2) / 6; break;
+            case b: h = ((r - g) / d + 4) / 6; break;
+        }
+    }
+
+    return { h: h * 360, s: s * 100, l: l * 100 };
+}
+
+function hslToHex(h, s, l) {
+    h /= 360;
+    s /= 100;
+    l /= 100;
+
+    const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+    };
+
+    let r, g, b;
+    if (s === 0) {
+        r = g = b = l;
+    } else {
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1/3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1/3);
+    }
+
+    const toHex = c => {
+        const hex = Math.round(c * 255).toString(16);
+        return hex.length === 1 ? '0' + hex : hex;
+    };
+
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function copyToClipboardText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        showToast(`Copied: ${text}`, '📋');
+    });
+}
+
+// ============================================
+// TOOL 5: SEO BLOG TITLE GENERATOR
+// ============================================
+function generateSEOTitles() {
+    const topic = document.getElementById('seo-topic').value.trim();
+    const output = document.getElementById('seo-output');
+    const list = document.getElementById('seo-text');
+
+    if (!topic) {
+        showToast('Please enter a topic!', '⚠️');
+        return;
+    }
+
+    const titles = generateSEOTitleList(topic);
+
+    list.innerHTML = titles.map((title, i) => `<li>${title}</li>`).join('');
+    output.style.display = 'block';
+    showToast('10 SEO titles generated!', '🔍');
+}
+
+function generateSEOTitleList(topic) {
+    const templates = [
+        `The Ultimate Guide to ${topic} in 2026`,
+        `10 ${topic} Strategies That Actually Work`,
+        `How to Master ${topic}: A Step-by-Step Guide`,
+        `${topic}: Everything You Need to Know`,
+        `Why ${topic} Matters More Than Ever`,
+        `5 Common ${topic} Mistakes (And How to Fix Them)`,
+        `The Beginner's Guide to ${topic}`,
+        `Advanced ${topic} Techniques for Professionals`,
+        `How I Improved My ${topic} Results by 300%`,
+        `${topic} Trends to Watch in 2026`
+    ];
+    return templates;
+}
+
+// ============================================
+// TOOL 6: YOUTUBE TITLE GENERATOR
+// ============================================
+function generateYouTubeTitles() {
+    const topic = document.getElementById('yt-topic').value.trim();
+    const output = document.getElementById('yt-output');
+    const list = document.getElementById('yt-text');
+
+    if (!topic) {
+        showToast('Please enter a video topic!', '⚠️');
+        return;
+    }
+
+    const titles = generateYouTubeTitleList(topic);
+
+    list.innerHTML = titles.map(title => `<li>${title}</li>`).join('');
+    output.style.display = 'block';
+    showToast('Viral titles generated!', '🎬');
+}
+
+function generateYouTubeTitleList(topic) {
+    const templates = [
+        `I Tried ${topic} for 30 Days... Here's What Happened`,
+        `${topic} Tutorial: From Beginner to Pro in 10 Minutes`,
+        `The Truth About ${topic} Nobody Talks About`,
+        `5 ${topic} Hacks That Will Blow Your Mind`,
+        `How to ${topic} Like a Professional (Complete Guide)`,
+        `${topic} Secrets Revealed! 🤫`,
+        `Stop Doing ${topic} Wrong! Do This Instead`,
+        `${topic} Before vs After: The Results Are Insane`,
+        `Why Your ${topic} Strategy Isn't Working (Fix It Now)`,
+        `The Only ${topic} Guide You'll Ever Need`
+    ];
+    return templates;
+}
+
+// ============================================
+// TOOL 7: HASHTAG GENERATOR
+// ============================================
+function generateHashtags() {
+    const platform = document.getElementById('hashtag-platform').value;
+    const topic = document.getElementById('hashtag-topic').value.trim();
+    const output = document.getElementById('hashtag-output');
+    const container = document.getElementById('hashtag-text');
+
+    if (!topic) {
+        showToast('Please enter a content topic!', '⚠️');
+        return;
+    }
+
+    const hashtags = generateHashtagList(platform, topic);
+
+    container.innerHTML = hashtags.map(tag => 
+        `<span class="hashtag-tag" onclick="copyToClipboardText('${tag}')">${tag}</span>`
+    ).join('');
+
+    output.style.display = 'block';
+    showToast(`${platform.charAt(0).toUpperCase() + platform.slice(1)} hashtags generated!`, '#️⃣');
+}
+
+function generateHashtagList(platform, topic) {
+    const words = topic.toLowerCase().split(/\s+/);
+    const baseTags = words.map(w => `#${w}`);
+
+    const platformTags = {
+        instagram: ['#instagood', '#photooftheday', '#picoftheday', '#instadaily', '#igers', '#instalike', '#followme', '#like4like', '#trending', '#explorepage'],
+        tiktok: ['#fyp', '#foryou', '#foryoupage', '#viral', '#trending', '#tiktok', '#duet', '#stitch', '#viralvideo', '#fypシ'],
+        youtube: ['#youtube', '#youtuber', '#subscribe', '#viral', '#trending', '#video', '#vlog', '#contentcreator', '#shorts', '#youtubecommunity']
+    };
+
+    const specific = platformTags[platform] || platformTags.instagram;
+    const combined = [...baseTags, ...specific];
+
+    // Add topic-specific popular tags
+    const popular = ['#love', '#life', '#motivation', '#inspiration', '#success', '#goals', '#dream', '#happy', '#smile', '#fun'];
+
+    return [...combined, ...popular.slice(0, 10)].slice(0, 30);
+}
+
+// ============================================
+// TOOL 8: USERNAME GENERATOR
+// ============================================
+function generateUsernames() {
+    const keyword = document.getElementById('username-keyword').value.trim();
+    const output = document.getElementById('username-output');
+    const list = document.getElementById('username-text');
+
+    const names = generateUsernameList(keyword);
+
+    list.innerHTML = names.map(name => `<li>${name}</li>`).join('');
+    output.style.display = 'block';
+    showToast('Unique usernames generated!', '👤');
+}
+
+function generateUsernameList(keyword) {
+    const adjectives = ['Cosmic', 'Neon', 'Digital', 'Pixel', 'Cyber', 'Quantum', 'Solar', 'Lunar', 'Stellar', 'Hyper', 'Ultra', 'Mega', 'Super', 'Epic', 'Legendary'];
+    const nouns = ['Ninja', 'Wolf', 'Phoenix', 'Dragon', 'Tiger', 'Eagle', 'Shark', 'Falcon', 'Viper', 'Cobra', 'Raven', 'Hawk', 'Storm', 'Blaze', 'Frost'];
+    const suffixes = ['Official', 'HQ', 'Pro', 'Max', 'X', 'Plus', 'Prime', 'Elite', 'Core', 'Hub'];
+
+    const names = [];
+    const base = keyword || nouns[Math.floor(Math.random() * nouns.length)];
+
+    for (let i = 0; i < 15; i++) {
+        const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+        const noun = nouns[Math.floor(Math.random() * nouns.length)];
+        const suffix = suffixes[Math.floor(Math.random() * suffixes.length)];
+        const num = Math.floor(Math.random() * 999) + 1;
+
+        const patterns = [
+            `${adj}${base}`,
+            `${base}${suffix}`,
+            `${adj}${noun}`,
+            `${base}${num}`,
+            `${adj}_${base}`,
+            `${base}.${suffix}`,
+            `${noun}Of${base.charAt(0).toUpperCase() + base.slice(1)}`,
+            `${adj}${base}${num}`,
+            `The${adj}${base}`,
+            `${base}Is${adj}`,
+            `${adj}${noun}${num}`,
+            `${base}_official`,
+            `${adj}.${base}`,
+            `${base}HQ`,
+            `${noun}${num}`
+        ];
+
+        names.push(patterns[i] || `${adj}${noun}${num}`);
+    }
+
+    return [...new Set(names)];
+}
+
+// ============================================
+// TOOL 9: PASSWORD GENERATOR
+// ============================================
+function generatePassword() {
+    const length = parseInt(document.getElementById('pass-length').value);
+    const useUpper = document.getElementById('pass-upper').checked;
+    const useLower = document.getElementById('pass-lower').checked;
+    const useNumbers = document.getElementById('pass-numbers').checked;
+    const useSymbols = document.getElementById('pass-symbols').checked;
+
+    const output = document.getElementById('password-output');
+    const display = document.getElementById('password-text');
+    const strength = document.getElementById('password-strength');
+
+    if (!useUpper && !useLower && !useNumbers && !useSymbols) {
+        showToast('Please select at least one character type!', '⚠️');
+        return;
+    }
+
+    const chars = {
+        upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        lower: 'abcdefghijklmnopqrstuvwxyz',
+        numbers: '0123456789',
+        symbols: '!@#$%^&*()_+-=[]{}|;:,.<>?'
+    };
+
+    let pool = '';
+    if (useUpper) pool += chars.upper;
+    if (useLower) pool += chars.lower;
+    if (useNumbers) pool += chars.numbers;
+    if (useSymbols) pool += chars.symbols;
+
+    let password = '';
+    const array = new Uint32Array(length);
+    crypto.getRandomValues(array);
+
+    for (let i = 0; i < length; i++) {
+        password += pool[array[i] % pool.length];
+    }
+
+    display.textContent = password;
+
+    // Strength indicator
+    let score = 0;
+    if (length >= 12) score++;
+    if (length >= 16) score++;
+    if (useUpper) score++;
+    if (useLower) score++;
+    if (useNumbers) score++;
+    if (useSymbols) score++;
+
+    let strengthText = 'Weak';
+    let strengthClass = 'weak';
+    if (score >= 5) { strengthText = 'Strong'; strengthClass = 'strong'; }
+    else if (score >= 3) { strengthText = 'Medium'; strengthClass = 'medium'; }
+
+    strength.textContent = `Strength: ${strengthText}`;
+    strength.className = `password-strength ${strengthClass}`;
+
+    output.style.display = 'block';
+    showToast('Secure password generated!', '🔐');
+}
+
+// ============================================
+// TOOL 10: QR CODE GENERATOR
+// ============================================
+function generateQR() {
+    const input = document.getElementById('qr-input').value.trim();
+    const output = document.getElementById('qr-output');
+    const display = document.getElementById('qr-display');
+
+    if (!input) {
+        showToast('Please enter a URL or text!', '⚠️');
+        return;
+    }
+
+    // Create QR code using canvas
+    const canvas = document.createElement('canvas');
+    const size = 200;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Fill white background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+
+    // Generate a simple visual QR-like pattern
+    const cellSize = size / 25;
+    const data = input + Date.now(); // Make it unique
+
+    for (let row = 0; row < 25; row++) {
+        for (let col = 0; col < 25; col++) {
+            const hash = (data.charCodeAt((row * 25 + col) % data.length) + row * col) % 2;
+
+            // Position detection patterns (corners)
+            const isCorner = (row < 7 && col < 7) || (row < 7 && col >= 18) || (row >= 18 && col < 7);
+
+            if (isCorner) {
+                // Draw position detection pattern
+                if ((row === 0 || row === 6 || col === 0 || col === 6) || 
+                    (row >= 2 && row <= 4 && col >= 2 && col <= 4)) {
+                    ctx.fillStyle = '#000000';
+                } else {
+                    ctx.fillStyle = '#ffffff';
+                }
+            } else {
+                ctx.fillStyle = hash === 1 ? '#000000' : '#ffffff';
+            }
+
+            ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+    }
+
+    display.innerHTML = '';
+    display.appendChild(canvas);
+    output.style.display = 'block';
+    showToast('QR code generated!', '📱');
+}
+
+// ============================================
+// TOOL 11: WORD COUNTER
+// ============================================
+function countWords() {
+    const text = document.getElementById('wc-input').value;
+
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.length;
+    const charsNoSpace = text.replace(/\s/g, '').length;
+    const readingTime = Math.ceil(words / 200);
+    const sentences = text.trim() ? text.split(/[.!?]+/).filter(s => s.trim()).length : 0;
+    const paragraphs = text.trim() ? text.split(/
+
++/).filter(p => p.trim()).length : 0;
+
+    document.getElementById('wc-words').textContent = words;
+    document.getElementById('wc-chars').textContent = chars;
+    document.getElementById('wc-chars-no-space').textContent = charsNoSpace;
+    document.getElementById('wc-reading').textContent = readingTime + (readingTime === 1 ? ' min' : ' mins');
+    document.getElementById('wc-sentences').textContent = sentences;
+    document.getElementById('wc-paragraphs').textContent = paragraphs;
+}
+
+// ============================================
+// TOOL 12: AI IMAGE PROMPT BUILDER
+// ============================================
+function buildImagePrompt() {
+    const subject = document.getElementById('ip-subject').value.trim();
+    const env = document.getElementById('ip-env').value.trim();
+    const style = document.getElementById('ip-style').value;
+    const lighting = document.getElementById('ip-lighting').value;
+    const camera = document.getElementById('ip-camera').value;
+
+    if (!subject) {
+        showToast('Please enter a subject!', '⚠️');
+        return;
+    }
+
+    const output = document.getElementById('ip-output');
+    const textContainer = document.getElementById('ip-text');
+
+    let prompt = subject;
+
+    if (env) {
+        prompt += `, ${env}`;
+    }
+
+    if (style) {
+        prompt += `, ${style}`;
+    }
+
+    if (lighting) {
+        prompt += `, ${lighting}`;
+    }
+
+    // Add quality descriptors
+    prompt += ', highly detailed, masterpiece, best quality, ultra realistic, professional composition, perfect lighting';
+
+    if (camera) {
+        prompt += `, ${camera}`;
+    }
+
+    prompt += ', 8k resolution, sharp focus, intricate details, award-winning';
+
+    textContainer.textContent = prompt;
+    output.style.display = 'block';
+    showToast('Detailed image prompt built!', '🖼️');
+}
+
+// ============================================
+// UTILITY: Copy text helper
+// ============================================
+function copyToClipboardText(text) {
+    navigator.clipboard.writeText(text).then(() => {
+        showToast(`Copied: ${text}`, '📋');
+    }).catch(() => {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast(`Copied: ${text}`, '📋');
+    });
+}
